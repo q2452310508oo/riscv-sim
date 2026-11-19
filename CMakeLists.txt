@@ -31,6 +31,10 @@ target_include_directories(riscv-sim PRIVATE src)
 add_executable(gemm src/main_gemm.cpp ${CORE_SOURCES})
 target_include_directories(gemm PRIVATE src)
 
+# MLP：兩層全連接網路（GEMM + bias + ReLU）
+add_executable(mlp src/main_mlp.cpp ${CORE_SOURCES})
+target_include_directories(mlp PRIVATE src)
+
 # 全指令自動測試（RV32IM）
 add_executable(test_all tests/test_all.cpp ${CORE_SOURCES})
 target_include_directories(test_all PRIVATE src)
@@ -48,3 +52,6 @@ enable_testing()
 add_test(NAME rv32im_all_instructions COMMAND test_all)
 add_test(NAME gemm_correctness        COMMAND gemm 4)
 add_test(NAME rvv_vsetvli              COMMAND test_rvv)
+add_test(NAME mlp_scalar COMMAND mlp 8 scalar)
+add_test(NAME mlp_vector COMMAND mlp 8 vector)
+add_test(NAME mlp_custom COMMAND mlp 8 custom)

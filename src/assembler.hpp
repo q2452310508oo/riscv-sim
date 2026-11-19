@@ -115,6 +115,13 @@ inline uint32_t vmacc_vx(uint32_t vd, uint32_t rs1, uint32_t vs2) {
          | (0x4 << 12) | (vd << 7) | OP_V;
 }
 
+// ---- 向量-純量取最大 vmax.vx vd, vs2, rs1  (vd[e] = max(vs2[e], x[rs1])) ----
+// funct3=0x4 (OPIVX), funct6=0x07, vm=1。rs1=x0 時就是 ReLU。
+inline uint32_t vmax_vx(uint32_t vd, uint32_t vs2, uint32_t rs1) {
+    return (0x07u << 26) | (1u << 25) | (vs2 << 20) | (rs1 << 15)
+         | (0x4 << 12) | (vd << 7) | OP_V;
+}
+
 
 // ============================================================
 // 自訂指令 custom-0（opcode 0x0b）。本專題的原創貢獻。

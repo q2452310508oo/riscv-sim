@@ -182,6 +182,31 @@ int main() {
         0x2008, 90,
         {{0x1100,10},{0x1104,20},{0x1108,30},{0x110c,40}});
 
+    // ---- vmax.vx：逐 lane 取 max（rs1=x0 即 ReLU）----
+    // 記憶體 0x1000 = [-5, 3, -1, 7]
+    check_mem("vmax.vx ReLU: -5 -> 0",
+        { addi(1,0,4), vsetvli(0,1, VSEW_32|VLMUL_1),
+          u(LUI,12,1), vle32(1,12),
+          vmax_vx(2, 1, 0),                        // v2 = max(v1, 0)
+          u(LUI,13,2), vse32(2,13), ecall() },
+        0x2000, 0,
+        {{0x1000,(uint32_t)-5},{0x1004,3},{0x1008,(uint32_t)-1},{0x100c,7}});
+    check_mem("vmax.vx ReLU: 3 保持 3",
+        { addi(1,0,4), vsetvli(0,1, VSEW_32|VLMUL_1),
+          u(LUI,12,1), vle32(1,12),
+          vmax_vx(2, 1, 0),
+          u(LUI,13,2), vse32(2,13), ecall() },
+        0x2004, 3,
+        {{0x1000,(uint32_t)-5},{0x1004,3},{0x1008,(uint32_t)-1},{0x100c,7}});
+    check_mem("vmax.vx 有號比較: max(-1, -3) = -1",
+        { addi(1,0,4), vsetvli(0,1, VSEW_32|VLMUL_1),
+          u(LUI,12,1), vle32(1,12),
+          addi(5,0,-3),
+          vmax_vx(2, 1, 5),                        // v2 = max(v1, -3)
+          u(LUI,13,2), vse32(2,13), ecall() },
+        0x2008, (uint32_t)-1,
+        {{0x1000,(uint32_t)-5},{0x1004,3},{0x1008,(uint32_t)-1},{0x100c,7}});
+
     std::cout << "\n=== RVV+custom W2~W6 通過 " << g_pass << " / "
               << (g_pass+g_fail) << " ===\n";
     return g_fail == 0 ? 0 : 1;

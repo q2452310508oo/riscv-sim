@@ -55,7 +55,10 @@ void CPU::count(const DecodedInst& d) {
             if      (f3 == 0x7) st.cycles += 1;   // vsetvli：只設定狀態，很快
             else if (f3 == 0x6) st.cycles += 3;   // vle32.v：向量載入（碰記憶體）
             else if (f3 == 0x5) st.cycles += 3;   // vse32.v：向量儲存
-            else if (f3 == 0x4) st.cycles += 4;   // vmacc.vx：向量乘加（最貴）
+            else if (f3 == 0x4) {                 // OPIVX：要看 funct6 才知道是哪條
+                uint32_t f6 = (d.raw >> 26) & 0x3f;
+                st.cycles += (f6 == 0x07) ? 2 : 4; // vmax.vx=2（比較），vmacc.vx=4（乘加）
+            }
             else if (f3 == 0x0) st.cycles += 2;   // vadd/vsub.vv：向量加減
             else                st.cycles += 2;   // 其他向量運算
             break;
@@ -445,6 +448,16 @@ void CPU::execute(const DecodedInst& d) {
                     for (uint32_t e = 0; e < v_vl; ++e) {
                         uint32_t prod = scalar * vread32(vs2, e);
                         vwrite32(vd, e, vread32(vd, e) + prod);
+                    }
+                } else if (funct6 == 0x07) {
+                    // vmax.vx vd, vs2, rs1：vd[e] = max(vs2[e], x[rs1])（有號比較）
+                    //   rs1 = x0 時等於 max(vs2[e], 0) ＝ ReLU
+                    uint32_t vs2 = d.rs2;
+                    uint32_t vd  = d.rd;
+                    int32_t  sc  = (int32_t)reg.read(d.rs1);
+                    for (uint32_t e = 0; e < v_vl; ++e) {
+                        int32_t x = (int32_t)vread32(vs2, e);
+                        vwrite32(vd, e, (uint32_t)(x > sc ? x : sc));
                     }
                 } else {
                     std::cerr << "[CPU] 尚未實作的 OPIVX funct6=0x"
