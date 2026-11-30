@@ -55,19 +55,19 @@ p.label("L_j");
     p.emit(addi(3, 0, 0), "loop");               // k = 0  （注意：這裡 x3 當 k）
 
 p.label("L_k");
-    // ---- 純量 a = A[i*N+k] ----
+    // ---- A 的位址（x6）與 B 的位址（x8）交錯計算 ----
+    // 兩條計算鏈互不相依，交錯排列後，有兩個純量單元的硬體可以同時算。
+    // （單發射時 cycle 完全不變，因為指令還是同一批，只是順序不同）
     p.emit(mul(6, 1, 5), "addr");                // x6 = i*N
-    p.emit(add(6, 6, 3), "addr");                // x6 += k
-    p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");     // ×4
-    p.emit(add(6, 6, 10), "addr");               // + A基底
-    p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // x7 = A[i*N+k]（純量）
-
-    // ---- 向量 vb = B[k*N + j .. j+VL-1] ----
     p.emit(mul(8, 3, 5), "addr");                // x8 = k*N
+    p.emit(add(6, 6, 3), "addr");                // x6 += k
     p.emit(add(8, 8, 2), "addr");                // x8 += j
-    p.emit(i(OP_IMM, 0x1, 8, 8, 2), "addr");     // ×4
-    p.emit(add(8, 8, 11), "addr");               // + B基底
-    p.emit(vle32(1, 8), "mem");                  // v1 = B一列的 VL 個
+    p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");     // x6 ×4
+    p.emit(i(OP_IMM, 0x1, 8, 8, 2), "addr");     // x8 ×4
+    p.emit(add(6, 6, 10), "addr");               // x6 + A基底
+    p.emit(add(8, 8, 11), "addr");               // x8 + B基底
+    p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // x7 = A[i*N+k]（純量）
+    p.emit(vle32(1, 8), "mem");                  // v1 = B[k*N + j .. j+VL-1]
 
     // ---- vacc += a * vb ----
     p.emit(vmacc_vx(3, 7, 1), "math");           // v3 += x7 * v1

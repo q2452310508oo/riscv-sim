@@ -137,5 +137,23 @@ int main(int argc, char** argv) {
         std::cout << "\n（已附加一行到 results.csv）\n";
     }
 
+
+    // ---------------- 雙發射計時模型 ----------------
+    {
+        const auto& ms = cpu.issue_models();
+        std::cout << "\n---- 雙發射計時（同一份程式，只改硬體配置）----\n";
+        for (const auto& m : ms)
+            std::cout << "  " << std::setw(7) << m.name() << " : " << std::setw(9) << m.cycles()
+                      << " cycles  (相對單發射 " << std::setprecision(2)
+                      << (double)ms[0].cycles() / (double)m.cycles() << "x)\n";
+        std::cout << std::setprecision(1);
+        if (ms[0].cycles() != s.cycles)
+            std::cout << "  [警告] single 模型與原本 cycle 不一致！\n";
+        bool hdr = !std::ifstream("dual_results.csv").good();
+        std::ofstream dcsv("dual_results.csv", std::ios::app);
+        if (hdr) dcsv << "app,version,N,single,dual_1s1v,dual_2s1v\n";
+        dcsv << "gemm," << ver << "," << N << "," << ms[0].cycles() << ","
+             << ms[1].cycles() << "," << ms[2].cycles() << "\n";
+    }
     return ok ? 0 : 1;
 }

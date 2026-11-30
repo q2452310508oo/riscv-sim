@@ -61,19 +61,18 @@ p.label("L_j");
     p.emit(addi(3, 0, 0), "loop");               // k = 0
 
 p.label("L_k");
-    // ---- 載入 A[i*N+k] ----
-    p.emit(mul(6, 1, 5), "addr");                // x6 = i*N
-    p.emit(add(6, 6, 3), "addr");                // x6 += k
-    p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");     // slli x6, x6, 2  （×4 換成 byte）
-    p.emit(add(6, 6, 10), "addr");               // x6 += A基底
-    p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // lw x7, 0(x6)
-
-    // ---- 載入 B[k*N+j] ----
-    p.emit(mul(6, 3, 5), "addr");                // x6 = k*N
-    p.emit(add(6, 6, 2), "addr");                // x6 += j
-    p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");     // slli x6, x6, 2
-    p.emit(add(6, 6, 11), "addr");               // x6 += B基底
-    p.emit(i(LOAD, 0x2, 8, 6, 0), "mem");        // lw x8, 0(x6)
+    // ---- A 的位址（x6）與 B 的位址（x13）交錯計算 ----
+    // 兩條鏈互不相依，交錯後雙純量單元可同時算；單發射 cycle 不變。
+    p.emit(mul(6, 1, 5), "addr");                // x6  = i*N
+    p.emit(mul(13, 3, 5), "addr");               // x13 = k*N
+    p.emit(add(6, 6, 3), "addr");                // x6  += k
+    p.emit(add(13, 13, 2), "addr");              // x13 += j
+    p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");     // x6  ×4（slli）
+    p.emit(i(OP_IMM, 0x1, 13, 13, 2), "addr");   // x13 ×4
+    p.emit(add(6, 6, 10), "addr");               // x6  += A基底
+    p.emit(add(13, 13, 11), "addr");             // x13 += B基底
+    p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // lw x7, A[i*N+k]
+    p.emit(i(LOAD, 0x2, 8, 13, 0), "mem");       // lw x8, B[k*N+j]
 
     // ---- sum += A元素 * B元素 ----
     p.emit(mul(9, 7, 8), "math");                // x9 = x7 * x8

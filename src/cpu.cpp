@@ -14,7 +14,12 @@ void CPU::step() {
     if (slot >= hits.size()) hits.resize(slot + 1, 0);
     hits[slot]++;
 
+    uint64_t before = st.cycles;
     count(d);      // 先統計（此時 pc 還沒被改掉）
+    // 雙發射計時：這條指令佔用執行單元的時間 = 原本模型給它的 cycle
+    uint64_t lat = st.cycles - before;
+    IssueModel::Info info = timing_info(d);
+    for (auto& m : models) m.issue(info, lat);
     execute(d);
 }
 

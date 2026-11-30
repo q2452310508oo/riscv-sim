@@ -57,16 +57,17 @@ inline void layer(Prog& p, Ver ver, uint32_t /*N*/, uint32_t xb, uint32_t wb,
         p.emit(addi(4, 0, 0), "loop");                   // sum = 0
         p.emit(addi(3, 0, 0), "loop");                   // k = 0
         p.label(L("k"));
-        p.emit(mul(6, 1, 5), "addr");                    // A 位址
+        // X 位址（x6）與 W 位址（x14）交錯計算，讓雙純量單元可以同時算
+        p.emit(mul(6, 1, 5), "addr");
+        p.emit(mul(14, 3, 5), "addr");
         p.emit(add(6, 6, 3), "addr");
+        p.emit(add(14, 14, 2), "addr");
         p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");
+        p.emit(i(OP_IMM, 0x1, 14, 14, 2), "addr");
         p.emit(add(6, 6, 10), "addr");
+        p.emit(add(14, 14, 11), "addr");
         p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");            // x7 = X[i][k]
-        p.emit(mul(6, 3, 5), "addr");                    // B 位址
-        p.emit(add(6, 6, 2), "addr");
-        p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");
-        p.emit(add(6, 6, 11), "addr");
-        p.emit(i(LOAD, 0x2, 8, 6, 0), "mem");           // x8 = W[k][j]
+        p.emit(i(LOAD, 0x2, 8, 14, 0), "mem");           // x8 = W[k][j]
         p.emit(mul(9, 7, 8), "math");
         p.emit(add(4, 4, 9), "math");
         p.emit(addi(3, 3, 1), "loop");
@@ -105,15 +106,16 @@ inline void layer(Prog& p, Ver ver, uint32_t /*N*/, uint32_t xb, uint32_t wb,
         } else {
             p.emit(addi(3, 0, 0), "loop");
             p.label(L("k"));
+            // X 位址（x6）與 W 位址（x8）交錯計算
             p.emit(mul(6, 1, 5), "addr");
-            p.emit(add(6, 6, 3), "addr");
-            p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");
-            p.emit(add(6, 6, 10), "addr");
-            p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // x7 = X[i][k]
             p.emit(mul(8, 3, 5), "addr");
+            p.emit(add(6, 6, 3), "addr");
             p.emit(add(8, 8, 2), "addr");
+            p.emit(i(OP_IMM, 0x1, 6, 6, 2), "addr");
             p.emit(i(OP_IMM, 0x1, 8, 8, 2), "addr");
+            p.emit(add(6, 6, 10), "addr");
             p.emit(add(8, 8, 11), "addr");
+            p.emit(i(LOAD, 0x2, 7, 6, 0), "mem");        // x7 = X[i][k]
             p.emit(vle32(1, 8), "mem");                  // v1 = W[k][j..j+VL-1]
             p.emit(vmacc_vx(3, 7, 1), "math");
             p.emit(addi(3, 3, 1), "loop");

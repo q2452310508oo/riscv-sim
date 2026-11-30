@@ -5,6 +5,7 @@
 #include "memory.hpp"
 #include "registers.hpp"
 #include "decoder.hpp"
+#include "timing.hpp"
 
 // ============================================================
 // CPU：整個模擬器的心臟。
@@ -46,6 +47,10 @@ public:
     // 每個位址被執行的次數（索引 = pc / 4），供外部做熱點分析
     const std::vector<uint64_t>& pc_hits() const { return hits; }
 
+    // 雙發射計時模型（只算時間，不影響結果）：
+    //   [0] single（應等於 cycles()）  [1] 1S+1V  [2] 2S+1V
+    const std::vector<IssueModel>& issue_models() const { return models; }
+
 public:
     // --------------------------------------------------------
     // RVV 向量狀態
@@ -75,6 +80,11 @@ private:
     bool       halt;
     Stats      st;
     std::vector<uint64_t> hits;
+    std::vector<IssueModel> models {
+        IssueModel("single", {IssueModel::ANY}),
+        IssueModel("1S+1V",  {IssueModel::SCALAR, IssueModel::VECTOR}),
+        IssueModel("2S+1V",  {IssueModel::SCALAR, IssueModel::SCALAR, IssueModel::VECTOR}),
+    };
 
     std::array<uint32_t, 4096> csr{};
 
